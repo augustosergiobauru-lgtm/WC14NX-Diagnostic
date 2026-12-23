@@ -1,0 +1,25 @@
+name: Build WC14NX
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test host
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -O2 -Isource source/diagnostic.c tests/host_test.c -o /tmp/host-test
+          /tmp/host-test
+      - name: Build and verify NRO
+        run: |
+          docker run --rm -v "$PWD":/work -w /work devkitpro/devkita64@sha256:82575ea78651b530b2e232bb3799cfd1fe331514e053d5f724bb4b28191fb79d make -j2
+          python3 tools/verify_nro.py WC14NX-Diagnostic.nro
+          mkdir -p switch/WC14NX-Diagnostic
+          cp WC14NX-Diagnostic.nro switch/WC14NX-Diagnostic/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WC14NX-Diagnostic-SD
+          path: switch/
+          retention-days: 1
